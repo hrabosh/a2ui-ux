@@ -1,8 +1,9 @@
-const collator = new Intl.Collator('cs', {numeric: true, sensitivity: 'base'});
+import {locale} from './locale.js';
+const collator = new Intl.Collator(locale, {numeric: true, sensitivity: 'base'});
 const fold = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-export const money = n => Math.round(n).toLocaleString('cs-CZ') + ' Kč';
-export const date = iso => iso.split('-').reverse().join('. ');
-export const month = iso => new Intl.DateTimeFormat('cs', {month: 'long', timeZone: 'UTC'}).format(new Date(iso + '-01'));
+export const money = n => Math.round(n).toLocaleString(locale) + (locale === 'en' ? ' CZK' : ' Kč');
+export const date = iso => locale === 'en' ? iso : iso.split('-').reverse().join('. ');
+export const month = iso => new Intl.DateTimeFormat(locale, {month: 'long', timeZone: 'UTC'}).format(new Date(iso + '-01'));
 export const unique = (rows, key) => [...new Set(rows.map(r => r[key]))].sort(collator.compare);
 
 export function indexRows(rows) {

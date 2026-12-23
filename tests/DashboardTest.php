@@ -42,6 +42,14 @@ final class DashboardTest extends TestCase
             foreach ($blocks as $block) {
                 self::assertStringContainsString('data-kind="' . $block->kind . '"', $screen['html']);
             }
+            $saved = $catalog->restore(json_decode(json_encode($blocks, JSON_THROW_ON_ERROR), true, 12, JSON_THROW_ON_ERROR));
+            self::assertEquals($blocks, $saved);
+            $edit = $dashboard->replace($saved, 1, $saved[0], 'report');
+            self::assertSame($saved[0], $edit['blocks'][0]);
+            self::assertSame($saved[0], $edit['blocks'][1]);
+            self::assertSame('part_1', $edit['patch']['updateComponents']['components'][0]['id']);
+            self::assertCount(1, $edit['patch']['updateComponents']['components']);
+            self::assertSame(1, Block::schema($catalog, true)['properties']['blocks']['maxItems']);
             $this->expectException(\UnexpectedValueException::class);
             $catalog->block(['kind' => 'DataMetrics', 'title' => 'Unknown', 'dataset' => 'elsewhere']);
         } finally {

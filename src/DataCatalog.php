@@ -34,6 +34,16 @@ final readonly class DataCatalog
         return Block::from($raw, $this);
     }
 
+    /** @return non-empty-list<Block> */
+    public function restore(mixed $blocks): array
+    {
+        if (!is_array($blocks) || !array_is_list($blocks) || !$blocks || count($blocks) > Block::LIMIT) {
+            throw new \UnexpectedValueException('Expected a non-empty, bounded view.');
+        }
+
+        return array_map($this->block(...), $blocks);
+    }
+
     private const array GROUPS = ['category', 'status', 'location'];
     private const array MEASURES = ['amount', 'count'];
 

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>A2UI UX · Symfony Playground</title>
+    <link rel="stylesheet" href="../public/dashboard.css">
+    <link rel="stylesheet" href="./playground.css">
+    <script type="module" src="./playground.js"></script>
+</head>
+<body>
+<header>
+    <nav>
+        <strong><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#6049ec"/><path stroke="white" stroke-width="3" d="M8 9h14M8 15h6m3 0h5M8 21h14"/></svg>A2UI UX <span>Symfony Playground</span></strong>
+        <a href="https://github.com/hrabosh/a2ui-ux">GitHub</a>
+    </nav>
+</header>
+<main>
+    <h1>Explore store orders</h1>
+    <p>Click a bar to filter every panel. Switch the breakdown to replace one chart while keeping your table in place.</p>
+    <div class="controls">
+        <label for="dimension">Break down by</label>
+        <select id="dimension">
+            <option value="category">Category</option>
+            <option value="location">City</option>
+            <option value="status">Status</option>
+        </select>
+        <button id="inspect" aria-expanded="false" aria-controls="spec">View A2UI JSON</button>
+    </div>
+    <pre id="spec" hidden></pre>
+    <div class="a2ui-ux"><div class="a2ui-column"></div></div>
+    <footer>240 fictional orders · Runs in your browser without an AI key or a live model</footer>
+</main>
+</body>
+</html>

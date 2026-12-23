@@ -1,8 +1,10 @@
+import {t, locale} from './locale.js';
+import {endpoint, entries as grouped} from './query.js';
 import {aggregate, date, filterRows, indexRows, money, month, sortRows, summary, unique} from './records.js';
 import {button, el, grid, select} from './grid.js';
 
 const caches = new WeakMap();
-const compact = new Intl.NumberFormat('cs', {maximumFractionDigits: 1});
+const compact = new Intl.NumberFormat(locale, {maximumFractionDigits: 1});
 
 function load(root, dataset) {
     const owner = root.closest('[data-a2ui-cache]') ?? root;
@@ -12,12 +14,13 @@ function load(root, dataset) {
     if (!/^\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+$/.test(base)) throw new Error('Invalid data URL');
     const source = base + '/' + encodeURIComponent(dataset);
     if (!cache.has(source)) {
-        const request = fetch(source, {mode: 'same-origin'})
+        const request = fetch(source, {mode: 'same-origin', headers: {'Accept-Language': locale}})
             .then(response => {
                 if (!response.ok) throw new Error('Data unavailable');
                 return response.json();
             })
             .then(data => {
+                if (data.schema && data.facets && Array.isArray(data.statuses)) return data;
                 if (!Array.isArray(data.rows) || !Array.isArray(data.statuses)
                     || !data.rows.every(row => Number.isSafeInteger(row?.amount) && row.amount >= 0
                         && ['id', 'date', 'category', 'status', 'location', 'subject'].every(key => typeof row[key] === 'string')
@@ -37,10 +40,10 @@ function load(root, dataset) {
 
 function showDetail(root, record, columns) {
     const dialog = el('dialog', 'detail');
-    dialog.setAttribute('aria-label', 'Detail záznamu ' + record.id);
-    const close = button('×', () => dialog.close(), 'tool', 'Zavřít detail');
+    dialog.setAttribute('aria-label', t('Detail záznamu ') + record.id);
+    const close = button('×', () => dialog.close(), 'tool', t('Zavřít detail'));
     const list = el('dl');
-    for (const [field, label] of Object.entries({...columns, detail: 'Podrobnosti'})) {
+    for (const [field, label] of Object.entries({...columns, detail: t('Podrobnosti')})) {
         const value = record[field];
         list.append(el('dt', '', label), el('dd', '', field === 'amount' ? money(value) : field === 'date' ? date(value) : value));
     }
@@ -53,8 +56,8 @@ function showDetail(root, record, columns) {
 function searchInput(onInput) {
     const input = el('input');
     input.type = 'search';
-    input.placeholder = 'Hledat v záznamech…';
-    input.setAttribute('aria-label', 'Hledat v záznamech');
+    input.placeholder = t('Hledat v záznamech…');
+    input.setAttribute('aria-label', t('Hledat v záznamech'));
     input.oninput = () => onInput(input.value);
     return input;
 }
@@ -66,32 +69,35 @@ function controls(target, rows, data, filters, update) {
     form.append(search);
     const selects = {};
     for (const [field, caption] of Object.entries({
-        location: 'Všechna města', category: 'Všechny kategorie',
-        status: data.statusLabel === 'Typ' ? 'Všechny typy' : 'Všechny stavy', month: 'Celé období',
+        location: t('Všechna města'), category: t('Všechny kategorie'),
+        status: ['Typ', 'Type'].includes(data.statusLabel) ? t('Všechny typy') : t('Všechny stavy'), month: t('Celé období'),
     })) {
-        const values = field === 'status' ? data.statuses : unique(rows, field);
+        const values = field === 'status' ? data.statuses : data.facets?.[field] ?? unique(rows, field);
         const choices = values.map(value => [value, field === 'month' ? month(value) : value]);
         selects[field] = select(caption, [['all', caption], ...choices], filters[field], value => update({[field]: value}));
         form.append(selects[field]);
     }
     const count = el('span', 'selection');
     count.setAttribute('role', 'status');
-    const clear = button('Zrušit filtry', () => update({query: '', month: 'all', location: 'all', category: 'all', status: 'all'}), 'reset-filters');
+    const clear = button(t('Zrušit filtry'), () => update({query: '', month: 'all', location: 'all', category: 'all', status: 'all'}), 'reset-filters');
     const foot = el('div', 'filter-info');
     foot.append(count, clear);
     target.replaceChildren(form, foot);
     return selection => {
         if (search.value !== filters.query) search.value = filters.query;
         for (const [field, node] of Object.entries(selects)) node.value = filters[field];
-        count.textContent = data.name + ' · ' + selection.length + ' z ' + rows.length + ' záznamů';
+        count.textContent = data.name + ' · ' + selection.length + t(' z ') + (data.total ?? rows.length) + t(' záznamů');
         clear.disabled = !filters.query && Object.keys(selects).every(field => filters[field] === 'all');
     };
 }
 
 function metrics(target, rows, label) {
-    const {count, sum, mean, max} = summary(rows);
+    const values = rows.totals;
+    const {count, sum, mean, max} = values
+        ? {count: rows.total, sum: values.sum_amount, mean: values.avg_amount, max: values.max_amount}
+        : summary(rows);
     target.replaceChildren();
-    for (const [caption, value] of [[label, count], ['Hodnota celkem', money(sum)], ['Průměr', count ? money(mean) : '–'], ['Maximum', count ? money(max) : '–']]) {
+    for (const [caption, value] of [[label, count], [t('Hodnota celkem'), money(sum)], [t('Průměr'), count ? money(mean) : '–'], ['Maximum', count ? money(max) : '–']]) {
         const card = el('div');
         card.append(el('span', '', caption), el('strong', '', value));
         target.append(card);
@@ -99,7 +105,7 @@ function metrics(target, rows, label) {
 }
 
 function chart(target, rows, {group = 'month', measure}, toggle, filters, months) {
-    let entries = aggregate(rows, group, measure);
+    let entries = rows.groups ? grouped(rows, group, measure) : aggregate(rows, group, measure);
     if (group === 'month' && filters.month === 'all') {
         const totals = new Map(entries);
         entries = months.map(key => [key, totals.get(key) ?? 0]);
@@ -107,7 +113,7 @@ function chart(target, rows, {group = 'month', measure}, toggle, filters, months
     const high = Math.max(...entries.map(([, value]) => value));
     const trend = group === 'month';
     const thousands = trend && measure === 'amount' && high >= 10000;
-    target.parentElement.querySelector('h2 small').textContent = measure === 'count' ? 'Počet' : thousands ? 'tis. Kč' : 'Kč';
+    target.parentElement.querySelector('h2 small').textContent = measure === 'count' ? t('Počet') : thousands ? t('tis. Kč') : t('Kč');
     const list = el('div', trend ? 'trend' : 'breakdown');
     for (const [key, value] of entries) {
         const label = trend ? month(key) : key;
@@ -133,26 +139,39 @@ function chart(target, rows, {group = 'month', measure}, toggle, filters, months
     target.replaceChildren(list);
 }
 
-function board(target, rows, group, toggle, details, filters) {
+function board(target, rows, group, toggle, details, filters, remote) {
     const lanes = el('div', 'lanes');
-    for (const [value, count] of aggregate(rows, group, 'count')) {
+    for (const [value, count] of (remote ? grouped(rows, group, 'count') : aggregate(rows, group, 'count'))) {
         const lane = el('section');
         const title = button(value + ' · ' + count, () => toggle(group, value), 'lane-title');
         title.setAttribute('aria-pressed', String(filters[group] === value));
         title.dataset.key = value;
         lane.append(title);
-        const records = sortRows(rows.filter(row => row[group] === value), 'date', false);
+        const records = remote ? [] : sortRows(rows.filter(row => row[group] === value), 'date', false);
         let shown = 0;
-        const more = button('Další', append, 'more');
-        function append() {
+        const more = button(t('Další'), append, 'more');
+        async function append() {
+            if (remote) {
+                more.disabled = true;
+                try {
+                    const result = await remote.request({...filters, [group]: value}, {size: 3, page: 1 + shown / 3, sort: 'date', direction: 'desc'});
+                    records.push(...result.rows);
+                } catch {
+                    more.textContent = t('Opakovat');
+                    lane.append(more);
+                    return;
+                } finally {
+                    more.disabled = false;
+                }
+            }
             for (const row of records.slice(shown, shown + 3)) {
                 const card = button('', () => details(row), 'ticket');
                 card.append(el('b', '', row.subject), el('span', '', row.location + ' · ' + date(row.date)), el('small', '', row.id + ' · ' + money(row.amount)));
                 lane.append(card);
                 shown++;
             }
-            more.hidden = shown === count;
-            more.textContent = 'Zobrazit další (' + (count - shown) + ')';
+            more.hidden = shown >= count;
+            more.textContent = t('Zobrazit další (') + (count - shown) + ')';
             lane.append(more);
         }
         append();
@@ -161,73 +180,136 @@ function board(target, rows, group, toggle, details, filters) {
     target.replaceChildren(lanes);
 }
 
-function connect(root, parts, data) {
-    const rows = indexRows(data.rows);
-    const months = unique(rows, 'month');
+const dashboards = new WeakMap();
+
+export function viewState(root) {
+    return structuredClone(dashboards.get(root)?.state ?? {});
+}
+
+function connect(root, source, parts, data, dashboard) {
+    const rows = indexRows(data.rows ?? []);
+    const months = data.facets?.month ?? unique(rows, 'month');
     for (const row of rows) row.tone = data.statuses.indexOf(row.status);
     const columns = {
-        id: 'ID', date: 'Datum', subject: data.subject, category: 'Kategorie', location: 'Město',
-        status: data.statusLabel ?? 'Stav', amount: 'Hodnota v Kč',
+        id: 'ID', date: t('Datum'), subject: data.subject, category: t('Kategorie'), location: t('Město'),
+        status: data.statusLabel ?? t('Stav'), amount: t('Hodnota v Kč'),
     };
     const details = record => showDetail(root, record, columns);
     const filterBlocks = parts.filter(part => part.kind === 'DataFilters');
     const initial = filterBlocks[0]?.options;
-    const filters = {location: initial?.location ?? 'all', month: initial?.month ?? 'all', query: initial?.query ?? '', category: 'all', status: 'all'};
-    const renderers = [];
-    function update(patch) {
-        Object.assign(filters, patch);
-        const selection = filterRows(rows, filters);
-        for (const render of renderers) render(selection);
+    const session = dashboard.sources.get(source);
+    if (!session) return;
+    const state = dashboard.state;
+    const filters = session.filters ??= {location: initial?.location ?? 'all', month: initial?.month ?? 'all', query: initial?.query ?? '', category: 'all', status: 'all'};
+    const previous = state.filters[source];
+    for (const field of Object.keys(filters)) {
+        const value = previous?.[field];
+        if (typeof value === 'string' && value.length <= 120) filters[field] = value;
+    }
+    state.filters[source] = filters;
+    const remote = data.schema ? {request: endpoint(root, source, data.statuses), filters} : null;
+    const renderers = session.renderers;
+    const fresh = new Set();
+    function attach(node, render, grid = false) {
+        renderers.set(node, {render, grid});
+        fresh.add(node);
     }
 
-    // A standalone chart or grid is still usable if the model omitted a toolbar.
-    if (!filterBlocks.length) {
-        const toolbar = el('section', 'card panel datafilters');
+    async function update(patch, onlyNew = false) {
+        Object.assign(filters, patch);
+        const visible = [...renderers].filter(([node]) => root.contains(node) && (!onlyNew || fresh.has(node)));
+        if (!remote) {
+            const selection = filterRows(rows, filters);
+            for (const [, item] of visible) item.render(selection);
+            return;
+        }
+        for (const [, item] of visible) if (item.grid) item.render([]);
+        // Refresh summaries together, even if a patch arrives mid-request.
+        session.pending?.abort();
+        const {signal} = session.pending = new AbortController();
+        const summaries = [...renderers].filter(([node, item]) => root.contains(node) && !item.grid);
+        if (!summaries.length) return;
+        const groups = new Set();
+        for (const [node] of summaries) {
+            if (node.dataset.kind === 'DataTrend') groups.add('month');
+            const group = JSON.parse(node.dataset.options ?? '{}').group;
+            if (group) groups.add(group);
+        }
+        root.setAttribute('aria-busy', 'true');
+        try {
+            const result = await remote.request(filters, {groups: [...groups], size: 1}, signal);
+            if (signal.aborted) return;
+            result.length = result.total;
+            for (const [, item] of summaries) item.render(result);
+            session.error?.remove();
+        } catch {
+            if (signal.aborted) return;
+            session.error ??= button(t('Opakovat'), () => update({}), 'record-link');
+            root.append(session.error);
+        } finally {
+            if (!signal.aborted) root.setAttribute('aria-busy', 'false');
+        }
+    }
+
+    if (filterBlocks.length) session.toolbar?.remove();
+    if (!filterBlocks.length && !session.toolbar?.isConnected) {
+        const toolbar = session.toolbar = el('section', 'card panel datafilters');
         const target = el('div', 'content');
+        toolbar.dataset.extra = '';
         toolbar.append(el('h2', '', data.name), target);
         parts[0].node.before(toolbar);
-        renderers.push(controls(target, rows, data, filters, update));
+        attach(toolbar, controls(target, rows, data, filters, update));
     }
+    for (const node of renderers.keys()) if (!root.contains(node)) renderers.delete(node);
     for (const {kind, node, options} of parts) {
+        if (renderers.has(node)) continue;
         const target = node.querySelector('.content');
         const toggle = (group, value) => {
             update({[group]: filters[group] === value ? 'all' : value});
             [...target.querySelectorAll('[data-key]')].find(item => item.dataset.key === value)?.focus({preventScroll: true});
         };
         if (kind === 'DataFilters') {
-            renderers.push(controls(target, rows, data, filters, update));
+            attach(node, controls(target, rows, data, filters, update));
         } else if (kind === 'DataMetrics') {
-            renderers.push(selection => metrics(target, selection, data.records));
+            attach(node, selection => metrics(target, selection, data.records));
         } else if (kind === 'DataGrid') {
-            renderers.push(grid(target, options, columns, details));
+            const slot = node.dataset.slot;
+            const cursor = state.grids[slot] ??= {};
+            attach(node, grid(target, options, columns, details, remote, cursor), true);
         } else {
-            const unit = options.measure === 'amount' ? 'Kč' : 'Počet';
+            const unit = options.measure === 'amount' ? t('Kč') : t('Počet');
             node.querySelector('h2').append(el('small', '', unit));
-            renderers.push(selection => {
-                if (!selection.length) target.replaceChildren(el('p', 'empty', 'Výběr je prázdný.'));
-                else if (kind === 'DataBoard') board(target, selection, options.group, toggle, details, filters);
+            attach(node, selection => {
+                if (!selection.length) target.replaceChildren(el('p', 'empty', t('Výběr je prázdný.')));
+                else if (kind === 'DataBoard') board(target, selection, options.group, toggle, details, filters, remote);
                 else chart(target, selection, options, toggle, filters, months);
             });
         }
     }
-    update({});
+    const changedFilters = session.mounted && parts.some(part => part.kind === 'DataFilters' && fresh.has(part.node));
+    session.mounted = true;
+    if (fresh.size) return update({}, !changedFilters);
 }
 
-async function mountSource(root, source, parts) {
+async function mountSource(root, source, parts, dashboard) {
     let data;
     try {
-        data = await load(root, source);
+        for (const {node} of parts) {
+            const content = node.querySelector('.content');
+            if (!content.childElementCount) content.textContent = t('Načítám data…');
+        }
+        data = dashboard.fixtures?.[source] ?? await load(root, source);
     } catch {
         for (const {node} of parts) {
-            node.querySelector('.content').replaceChildren('Data se nepodařilo načíst. ',
-                button('Opakovat', () => {
-                    for (const part of parts) part.node.querySelector('.content').textContent = 'Načítám data…';
-                    mountSource(root, source, parts);
+            node.querySelector('.content').replaceChildren(t('Data se nepodařilo načíst. '),
+                button(t('Opakovat'), () => {
+                    for (const part of parts) part.node.querySelector('.content').textContent = t('Načítám data…');
+                    mountSource(root, source, parts, dashboard);
                 }, 'record-link'));
         }
         return;
     }
-    if (parts[0].node.isConnected) connect(root, parts, data);
+    if (parts[0].node.isConnected) return connect(root, source, parts, data, dashboard);
 }
 
 function enhanceTable(node) {
@@ -237,19 +319,57 @@ function enhanceTable(node) {
     const target = el('div');
     const search = searchInput(query => render(filterRows(rows, {query})));
     node.querySelector('table').replaceWith(search, target);
-    const render = grid(target, {pageSize: 5, dataset: 'tabulka'}, {label: 'Položka', value: 'Hodnota'});
+    const render = grid(target, {pageSize: 5, dataset: 'tabulka'}, {label: t('Položka'), value: t('Hodnota')});
     render(rows);
 }
 
-export function mountData(root) {
+// The caller passes only HTML rendered by the application's trusted Twig renderer.
+export function patchComponent(root, html, index) {
+    const next = el('template');
+    next.innerHTML = html;
+    const column = root.querySelector('.a2ui-column');
+    const before = column.querySelector(':scope > [data-slot="' + index + '"]');
+    const after = next.content.querySelector('.a2ui-column')?.children[index];
+    if (!before || !after) throw new Error('Invalid slot');
+    const dashboard = dashboards.get(root);
+    delete dashboard.state.grids[index];
+    if (after.dataset.kind === 'DataFilters') {
+        const options = JSON.parse(after.dataset.options);
+        const filters = dashboard.sources.get(options.dataset)?.filters;
+        if (filters) Object.assign(filters, {query: options.query, month: options.month, location: options.location});
+        delete dashboard.state.filters[options.dataset];
+    }
+    before.replaceWith(after);
+    return mountData(root);
+}
+
+export function mountData(root, fixtures = null) {
+    if (!dashboards.has(root)) {
+        const saved = root.a2uiState;
+        const state = {filters: Object.create(null), grids: Object.create(null)};
+        for (const key of ['filters', 'grids']) {
+            for (const [slot, value] of Object.entries(saved?.[key] ?? {})) {
+                if (value && typeof value === 'object' && !Array.isArray(value)) state[key][slot] = {...value};
+            }
+        }
+        dashboards.set(root, {sources: new Map(), state, fixtures});
+    }
+    const dashboard = dashboards.get(root);
+    const column = root.querySelector('.a2ui-column');
+    [...(column?.children ?? [])].filter(node => !node.hasAttribute('data-extra')).forEach((node, slot) => node.dataset.slot = slot);
+
     const groups = new Map();
     for (const node of root.querySelectorAll('[data-kind]')) {
         const options = JSON.parse(node.dataset.options);
         if (!groups.has(options.dataset)) groups.set(options.dataset, []);
         groups.get(options.dataset).push({kind: node.dataset.kind, node, options});
     }
-    for (const node of root.querySelectorAll('.widget.table')) enhanceTable(node);
+    for (const node of root.querySelectorAll('.widget.table:not([data-enhanced])')) {
+        node.dataset.enhanced = '';
+        enhanceTable(node);
+    }
     for (const form of root.querySelectorAll('.local-form')) {
+        form.querySelector('button').textContent = t('Zobrazit souhrn');
         form.onsubmit = event => {
             event.preventDefault();
             const fields = [...form.querySelectorAll('input')];
@@ -257,5 +377,17 @@ export function mountData(root) {
                 field.parentElement.textContent.trim() + ': ' + field.value).join('\n');
         };
     }
-    return Promise.all([...groups].map(([source, parts]) => mountSource(root, source, parts)));
+    for (const [source, session] of dashboard.sources) {
+        if (!groups.has(source)) {
+            session.pending?.abort();
+            session.toolbar?.remove();
+            session.error?.remove();
+            dashboard.sources.delete(source);
+            delete dashboard.state.filters[source];
+        }
+    }
+    for (const source of groups.keys()) {
+        if (!dashboard.sources.has(source)) dashboard.sources.set(source, {renderers: new Map()});
+    }
+    return Promise.all([...groups].map(([source, parts]) => mountSource(root, source, parts, dashboard)));
 }

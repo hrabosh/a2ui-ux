@@ -26,12 +26,7 @@ final readonly class Dashboard
         foreach ($blocks as $index => $block) {
             $id = 'part_' . $index;
             $children[] = $id;
-            $node = ['id' => $id, 'component' => $block->kind, '@catalogId' => self::CATALOG, 'title' => $block->title];
-            foreach ($block->items as $i => $item) {
-                $node['label' . ($i + 1)] = $item['label'];
-                $node['value' . ($i + 1)] = $item['value'];
-            }
-            $nodes[] = $node + $block->options;
+            $nodes[] = $this->component($block, $id);
         }
 
         $root = ['id' => 'root', 'component' => 'Column', 'children' => $children];
@@ -42,4 +37,31 @@ final readonly class Dashboard
         return ['html' => $this->renderer->createAndRender('A2uiDashboard', ['json' => json_encode($surface, JSON_THROW_ON_ERROR)]), 'surface' => $surface];
     }
 
+    /** @return array<string, mixed> */
+    private function component(Block $block, string $id): array
+    {
+        $node = ['id' => $id, 'component' => $block->kind, '@catalogId' => self::CATALOG, 'title' => $block->title];
+        foreach ($block->items as $i => $item) {
+            $node['label' . ($i + 1)] = $item['label'];
+            $node['value' . ($i + 1)] = $item['value'];
+        }
+
+        return $node + $block->options;
+    }
+
+    /**
+     * @param non-empty-list<Block> $blocks
+     * @return array{blocks: non-empty-list<Block>, patch: array<string, mixed>}
+     */
+    public function replace(array $blocks, int $index, Block $replacement, string $surfaceId = 'dashboard'): array
+    {
+        if (!isset($blocks[$index])) {
+            throw new \UnexpectedValueException('Unknown component.');
+        }
+        $blocks[$index] = $replacement;
+
+        return ['blocks' => $blocks, 'patch' => ['version' => '1.0', 'updateComponents' => [
+            'surfaceId' => $surfaceId, 'components' => [$this->component($replacement, 'part_' . $index)],
+        ]]];
+    }
 }

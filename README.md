@@ -1,6 +1,6 @@
 # A2UI UX for Symfony
 
-Optional dashboard catalog for [hrabosh/a2ui-bundle](https://github.com/hrabosh/a2ui-bundle). PHP 8.5+, Symfony 7.4 or 8.x, Symfony UX Twig Component 3.x and Stimulus 3. No model or database required. The [studio](https://github.com/hrabosh/a2ui-demo) supplies example data and a chat client.
+Optional dashboard catalog for [hrabosh/a2ui-bundle](https://github.com/hrabosh/a2ui-bundle). PHP 8.5+, Symfony 7.4 or 8.x, Symfony UX Twig Component 3.x and Stimulus 3. No model or database required. [Open the public playground](https://a2ui-symfony-playground.divinelapwing7.chatgpt.site) to try filters, paging and targeted chart changes with synthetic data. It runs locally in the browser without making model requests. To run it from a checkout, serve the repository root with `php -S 127.0.0.1:8081` and open [the playground](http://127.0.0.1:8081/playground/index.html).
 
 ## Install
 
@@ -105,6 +105,24 @@ $grid = $catalog->block([
 ```
 
 Use ISO dates, nonnegative integer amounts in CZK and plain strings for other row fields. The browser receives the complete snapshot, including details. Filtering, sorting, paging and CSV export are local. Never send unauthorized fields or unbounded tables. Within a dashboard, filters are shared by dataset and each grid has its own cursor. Omitted filters receive a default toolbar. For repeated previews of the same public fixtures only, a parent with `data-a2ui-cache` shares responses until that parent is discarded. Do not opt in across users or tenants.
+
+## Server-side data
+
+For large datasets, implement the optional [Doctrine query contract](https://github.com/hrabosh/a2ui-bundle/blob/main/docs/doctrine.md). Keep this catalog's order-style projection. GET returns the labels and statuses above plus `total`, `schema` from the provider and `facets` with arrays for `location`, `category` and `month`. Omit `rows`. Authorize metadata and every POST at the same path. Use the same user and tenant scope for both. The client sends JSON with `X-A2UI: 1`. Parse and validate input before querying.
+
+```json
+{"filters":{"location":"Brno"},"query":"","page":2,"size":10,"sort":"date","direction":"desc","groups":["month","category"]}
+```
+
+All grid columns should be sortable. Allow equality and grouping on all facets and status, and sum, average and maximum on amount. Return the keys documented by DoctrineSource. The browser requests filtered totals separately from grid pages and loads three cards per board lane. CSV explicitly fetches all filtered pages, capped at 10,000 rows. Snapshot mode still works with the original GET-only endpoint.
+
+## Saved views, targeted edits and languages
+
+Persist the versioned block definitions in your application. Call `$catalog->restore($decodedBlocks)` before rendering again. The browser helper `viewState(root)` from `explorer.js` returns the filters and grid cursors. To restore them, set `root.a2uiState` before Stimulus connects. Avoid storing secrets in titles, filters or static blocks. Never trust HTML from persistent storage.
+
+For a targeted model call, use `Block::schema($catalog, single: true)`. Finish the stream and verify exactly one block before calling `$dashboard->replace($blocks, $index, $replacement, $surfaceId)`. The result contains the new blocks and an A2UI updateComponents patch. Render the new blocks and pass the server-rendered HTML to `patchComponent(root, html, index)`. It replaces just the specified slot. Keep other blocks in the original order. Replacing a shared filter intentionally refreshes its dataset.
+
+Set `<html lang="en">` or `<html lang="cs">` before loading the modules. Browser controls and formatting follow the document language. Supply translated titles and dataset labels in the host app. The GET request carries the selected language. Data values retain their original meaning and currency.
 
 ## Tests
 

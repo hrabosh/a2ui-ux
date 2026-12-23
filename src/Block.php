@@ -68,7 +68,7 @@ final readonly class Block implements \JsonSerializable
     }
 
     /** @return array<string, mixed> */
-    public static function schema(DataCatalog $catalog = new DataCatalog()): array
+    public static function schema(DataCatalog $catalog = new DataCatalog(), bool $single = false): array
     {
         $item = self::record(['label' => ['type' => 'string'], 'value' => ['type' => 'string']]);
 
@@ -86,7 +86,7 @@ final readonly class Block implements \JsonSerializable
         }
 
         return self::record(['blocks' => [
-            'type' => 'array', 'minItems' => 1, 'maxItems' => self::LIMIT,
+            'type' => 'array', 'minItems' => 1, 'maxItems' => $single ? 1 : self::LIMIT,
             'items' => ['anyOf' => $variants],
         ]]);
     }
