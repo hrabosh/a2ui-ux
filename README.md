@@ -4,11 +4,9 @@ Optional dashboard catalog for [hrabosh/a2ui-bundle](https://github.com/hrabosh/
 
 ## Install
 
-Until releases are published, declare both repositories in the consuming project. Commit its lock file.
+Both [core](https://packagist.org/packages/hrabosh/a2ui-bundle) and [UX](https://packagist.org/packages/hrabosh/a2ui-ux) are available on Packagist. Require both development versions explicitly and commit your application's lock file.
 
 ```sh
-composer config repositories.a2ui-core git https://github.com/hrabosh/a2ui-bundle.git
-composer config repositories.a2ui-ux git https://github.com/hrabosh/a2ui-ux.git
 composer require hrabosh/a2ui-bundle:dev-main hrabosh/a2ui-ux:dev-main
 ```
 
