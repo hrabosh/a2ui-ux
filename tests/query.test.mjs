@@ -21,3 +21,11 @@ test('export walks the bounded result set and fails on oversized exports', async
     assert.equal(result[100], 'Brno');
     await assert.rejects(exportRows(async () => ({page: 1, total: 10001}), {}, {}));
 });
+
+test('preserves late-bound parameters for every query', () => {
+    const filters = {assigned: '@currentUser', period: 'last30', location: '@currentBranch'};
+    assert.deepEqual(parameters(filters, {}), {
+        filters: {assigned: '@currentUser', location: '@currentBranch'},
+        ranges: {date: {from: '@today-29d', to: '@today'}}, query: '',
+    });
+});

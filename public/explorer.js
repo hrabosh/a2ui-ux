@@ -44,6 +44,7 @@ function showDetail(root, record, columns) {
     const close = button('×', () => dialog.close(), 'tool', t('Zavřít detail'));
     const list = el('dl');
     for (const [field, label] of Object.entries({...columns, detail: t('Podrobnosti')})) {
+        if (!Object.hasOwn(record, field)) continue;
         const value = record[field];
         list.append(el('dt', '', label), el('dd', '', field === 'amount' ? money(value) : field === 'date' ? date(value) : value));
     }
@@ -74,12 +75,23 @@ function controls(target, rows, data, filters, update) {
     })) {
         const values = field === 'status' ? data.statuses : data.facets?.[field] ?? unique(rows, field);
         const choices = values.map(value => [value, field === 'month' ? month(value) : value]);
+        if (data.parameters && field === 'location') choices.unshift(['@currentBranch', t('Moje pobočka')]);
         selects[field] = select(caption, [['all', caption], ...choices], filters[field], value => update({[field]: value}));
         form.append(selects[field]);
     }
+    if (data.parameters) {
+        const choices = {
+            period: [['all', t('Libovolné datum')], ['today', t('Dnes')], ['last30', t('Posledních 30 dní')], ['next30', t('Příštích 30 dní')]],
+            assigned: [['all', t('Všichni')], ['@currentUser', t('Přiřazeno mně')]],
+        };
+        for (const [field, values] of Object.entries(choices)) {
+            selects[field] = select(values[0][1], values, filters[field], value => update({[field]: value}));
+            form.append(selects[field]);
+        }
+    }
     const count = el('span', 'selection');
     count.setAttribute('role', 'status');
-    const clear = button(t('Zrušit filtry'), () => update({query: '', month: 'all', location: 'all', category: 'all', status: 'all'}), 'reset-filters');
+    const clear = button(t('Zrušit filtry'), () => update({query: '', ...Object.fromEntries(Object.keys(selects).map(key => [key, 'all']))}), 'reset-filters');
     const foot = el('div', 'filter-info');
     foot.append(count, clear);
     target.replaceChildren(form, foot);
@@ -97,7 +109,9 @@ function metrics(target, rows, label) {
         ? {count: rows.total, sum: values.sum_amount, mean: values.avg_amount, max: values.max_amount}
         : summary(rows);
     target.replaceChildren();
-    for (const [caption, value] of [[label, count], [t('Hodnota celkem'), money(sum)], [t('Průměr'), count ? money(mean) : '–'], ['Maximum', count ? money(max) : '–']]) {
+    const cards = [[label, count]];
+    if (sum !== undefined) cards.push([t('Hodnota celkem'), money(sum)], [t('Průměr'), count ? money(mean) : '–'], ['Maximum', count ? money(max) : '–']);
+    for (const [caption, value] of cards) {
         const card = el('div');
         card.append(el('span', '', caption), el('strong', '', value));
         target.append(card);
@@ -166,7 +180,7 @@ function board(target, rows, group, toggle, details, filters, remote) {
             }
             for (const row of records.slice(shown, shown + 3)) {
                 const card = button('', () => details(row), 'ticket');
-                card.append(el('b', '', row.subject), el('span', '', row.location + ' · ' + date(row.date)), el('small', '', row.id + ' · ' + money(row.amount)));
+                card.append(el('b', '', row.subject), el('span', '', row.location + ' · ' + date(row.date)), el('small', '', row.amount === undefined ? row.id : row.id + ' · ' + money(row.amount)));
                 lane.append(card);
                 shown++;
             }
@@ -194,6 +208,9 @@ function connect(root, source, parts, data, dashboard) {
         id: 'ID', date: t('Datum'), subject: data.subject, category: t('Kategorie'), location: t('Město'),
         status: data.statusLabel ?? t('Stav'), amount: t('Hodnota v Kč'),
     };
+    if (data.schema) {
+        for (const key of Object.keys(columns)) if (!Object.hasOwn(data.schema, key)) delete columns[key];
+    }
     const details = record => showDetail(root, record, columns);
     const filterBlocks = parts.filter(part => part.kind === 'DataFilters');
     const initial = filterBlocks[0]?.options;
@@ -201,6 +218,10 @@ function connect(root, source, parts, data, dashboard) {
     if (!session) return;
     const state = dashboard.state;
     const filters = session.filters ??= {location: initial?.location ?? 'all', month: initial?.month ?? 'all', query: initial?.query ?? '', category: 'all', status: 'all'};
+    if (data.parameters) {
+        filters.period ??= 'all';
+        filters.assigned ??= 'all';
+    }
     const previous = state.filters[source];
     for (const field of Object.keys(filters)) {
         const value = previous?.[field];
@@ -263,6 +284,7 @@ function connect(root, source, parts, data, dashboard) {
     for (const node of renderers.keys()) if (!root.contains(node)) renderers.delete(node);
     for (const {kind, node, options} of parts) {
         if (renderers.has(node)) continue;
+        if (!columns.amount && options.measure === 'amount') options.measure = 'count';
         const target = node.querySelector('.content');
         const toggle = (group, value) => {
             update({[group]: filters[group] === value ? 'all' : value});

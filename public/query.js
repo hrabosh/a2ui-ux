@@ -1,7 +1,13 @@
 export function parameters(filters, options) {
-    const {query = '', ...facets} = filters;
+    const {query = '', period = 'all', ...facets} = filters;
+    const offsets = {
+        today: {from: '@today', to: '@today'},
+        last30: {from: '@today-29d', to: '@today'},
+        next30: {from: '@today', to: '@today+29d'},
+    };
     return {
         ...options,
+        ...(Object.hasOwn(offsets, period) ? {ranges: {date: offsets[period]}} : {}),
         query,
         filters: Object.fromEntries(Object.entries(facets).filter(([, value]) => value && value !== 'all')),
     };

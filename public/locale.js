@@ -1,5 +1,12 @@
 export const locale = globalThis.document?.documentElement.lang?.toLowerCase().startsWith('en') ? 'en' : 'cs';
 const english = {
+    'Moje pobočka': 'My branch',
+    'Libovolné datum': 'Any date',
+    'Dnes': 'Today',
+    'Posledních 30 dní': 'Last 30 days',
+    'Příštích 30 dní': 'Next 30 days',
+    'Všichni': 'All assignees',
+    'Přiřazeno mně': 'Assigned to me',
     "Sloupec řazení": "Sort column",
     "Řadit podle": "Sort by",
     "Počet řádků na stránku": "Rows per page",

@@ -42,6 +42,7 @@ const sorts = {
 export function grid(target, {pageSize, sort, dataset}, columns, details, remote = null, state = {}) {
     const [initialKey, direction] = sorts[sort] ?? [null, true];
     let key = initialKey, asc = direction, size = Number(pageSize), page = 1, rows = [];
+    if (key && !Object.hasOwn(columns, key)) key = Object.keys(columns)[0];
     if (Object.hasOwn(columns, state.key) && typeof state.asc === 'boolean') {
         key = state.key;
         asc = state.asc;

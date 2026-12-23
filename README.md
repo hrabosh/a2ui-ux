@@ -131,3 +131,11 @@ node --test tests/*.test.mjs
 ```
 
 PHP tests boot real Symfony bundles with a synthetic source and validate all 17 components, schema, escaping, stream framing and invalid inputs. Node 22.18+ tests cover filtering, aggregation, sorting, pagination and CSV. The demo runs end-to-end browser tests against its Docker image.
+
+## Private view libraries
+
+For a server-backed library, use the [bundle storage adapters](https://github.com/hrabosh/a2ui-bundle/blob/main/docs/private-views.md). Validate incoming content with `ViewDocument::from($input, $catalog)`, persist `encode()`, and run `ViewDocument::decode($definition, $catalog)` before rendering each revision. The document includes only validated blocks and supported grid and filter preferences. The host must authorize the actual sources, fields and view actions.
+
+Import `viewClient` from `views.js` and supply a same-origin path and CSRF token. The host implements GET collection, GET /{id}?revision=N, POST collection, PUT and DELETE /{id}. Writes carry `expectedRevision` and `X-CSRF-Token`. Handle HTTP 409 by asking the user to reload. Return freshly rendered HTML only from your trusted server.
+
+Set `parameters: true` in the metadata response for sources supporting `date` ranges and `assigned` and `location` filters. Date presets are inclusive and use server-resolved values. The client hides absent amount columns and uses counts for charts when monetary values are unavailable. Authorization is enforced on the server for every query and export.
