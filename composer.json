@@ -1,0 +1,45 @@
+{
+    "name": "hrabosh/a2ui-ux",
+    "type": "symfony-bundle",
+    "description": "Reusable A2UI dashboard catalog, Twig Component and Stimulus controller for Symfony.",
+    "license": "MIT",
+    "repositories": [
+        {
+            "type": "git",
+            "url": "https://github.com/hrabosh/a2ui-bundle.git"
+        }
+    ],
+    "require": {
+        "php": "^8.5",
+        "hrabosh/a2ui-bundle": "dev-main",
+        "symfony/twig-bundle": "^7.4 || ^8.0",
+        "symfony/ux-twig-component": "^3.0"
+    },
+    "require-dev": {
+        "php-cs-fixer/shim": "^3.90",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^13.0",
+        "symfony/framework-bundle": "^7.4 || ^8.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Hrabosh\\A2uiUx\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Hrabosh\\A2uiUx\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "scripts": {
+        "check": [
+            "@composer validate --strict",
+            "phpunit",
+            "phpstan analyse src -l max --no-progress --memory-limit=512M",
+            "php-cs-fixer check --diff --using-cache=no"
+        ]
+    }
+}

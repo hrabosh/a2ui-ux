@@ -1,0 +1,73 @@
+{% if options is defined %}
+    <section class="card panel {{ kind|lower }}" data-kind="{{ kind }}" data-options="{{ options|json_encode }}">
+        <h2>{{ title }}</h2>
+        <div class="content">Načítám data…</div>
+    </section>
+{% elseif kind == 'Heading' %}
+    <header class="hero">
+        <h1>{{ title }}</h1>
+        {% for item in items %}<span>{{ item.label }}{% if item.value %} · {{ item.value }}{% endif %}</span>{% endfor %}
+    </header>
+{% elseif kind == 'Metrics' %}
+    <section class="metrics" aria-label="{{ title }}">
+        {% for item in items %}
+        <article class="card metric">
+            <div class="tile">{{ include('@HraboshA2uiUx/icon.html.twig', {name: cycle(['coins', 'bag', 'receipt', 'chart'], loop.index0)}) }}</div>
+            <div><span>{{ item.label }}</span><strong>{{ item.value }}</strong></div>
+        </article>
+        {% endfor %}
+    </section>
+{% else %}
+    <section class="card widget {{ kind == 'Progress' ? 'goals' : kind|lower }}">
+        <h2>{{ title }}</h2>
+        {% if kind == 'LineChart' %}
+            <div class="plot">
+                <div class="y-axis">{% for i in 0..3 %}<span>{{ (high - i * (high - low) / 3)|number_format(0, ',', ' ') }}</span>{% endfor %}</div>
+                <div class="graph">
+                    <svg viewBox="0 0 400 150" preserveAspectRatio="none" role="img" aria-label="{{ title }}">
+                        {% set path = '' %}{% for p in points %}{% set path = path ~ (loop.first ? 'M' : 'L') ~ p.x ~ ' ' ~ p.y ~ ' ' %}{% endfor %}
+                        <path d="M6 8H394 M6 52.67H394 M6 97.34H394 M6 142H394" stroke="#e1e4ee" stroke-dasharray="4 4" fill="none"/>
+                        <path d="{{ path }} L{{ (points|last).x }} 142H6 Z" fill="currentColor" fill-opacity=".09"/>
+                        <path d="{{ path }}" fill="none" stroke="currentColor" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+                        {% for point in points %}
+                            <circle cx="{{ point.x }}" cy="{{ point.y }}" r="4" fill="white" stroke="currentColor" stroke-width="2.5">
+                                <title>{{ items[loop.index0].label }} · {{ items[loop.index0].value }}</title>
+                            </circle>
+                        {% endfor %}
+                    </svg>
+                    <div class="x-axis">{% for item in items %}<span title="{{ item.label }} · {{ item.value }}">{{ item.label }}</span>{% endfor %}</div>
+                </div>
+            </div>
+        {% elseif kind == 'Donut' %}
+            <div class="distribution">
+                <svg viewBox="0 0 120 120" role="img" aria-label="{{ title }}">
+                    {% for point in points %}
+                        <circle class="color-{{ loop.index }}" cx="60" cy="60" r="48" transform="rotate(-90 60 60)" fill="none" stroke="currentColor" stroke-width="19" pathLength="100" stroke-dasharray="{{ max(0, point.percent - min(0.65, point.percent / 5)) }} 100" stroke-dashoffset="{{ -point.offset }}">
+                            <title>{{ items[loop.index0].label }} · {{ items[loop.index0].value }}</title>
+                        </circle>
+                    {% endfor %}
+                </svg>
+                <ul>{% for point in points %}<li title="{{ items[loop.index0].value }}"><i class="color-{{ loop.index }}"></i><span>{{ items[loop.index0].label }}</span><b>{{ point.percent|round(1) }} %</b></li>{% endfor %}</ul>
+            </div>
+        {% elseif kind == 'Accordion' %}
+            {% for item in items %}<details><summary>{{ item.label }}</summary><p>{{ item.value }}</p></details>{% endfor %}
+        {% elseif kind == 'Progress' %}
+            {% for item in items %}
+                <label>{{ item.label }} <b>{{ item.value }} %</b>
+                    <progress max="100" value="{{ item.value }}"></progress>
+                </label>
+            {% endfor %}
+        {% elseif kind == 'Table' %}
+            <table><tbody>{% for item in items %}<tr><th scope="row">{{ item.label }}</th><td>{{ item.value }}</td></tr>{% endfor %}</tbody></table>
+        {% elseif kind == 'Checklist' %}
+            {% for item in items %}<label><input type="checkbox"><span>{{ item.label }}</span><small>{{ item.value }}</small></label>{% endfor %}
+        {% elseif kind == 'Form' %}
+            <form class="local-form" autocomplete="off">
+                {% for item in items %}<label>{{ item.label }}<input type="text" maxlength="160" placeholder="{{ item.value }}"></label>{% endfor %}
+                <button type="submit">Zobrazit souhrn</button><output></output>
+            </form>
+        {% else %}
+            {% for item in items %}<p><b>{{ item.label }}</b> {{ item.value }}</p>{% endfor %}
+        {% endif %}
+    </section>
+{% endif %}

@@ -1,0 +1,23 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        symfony: ['7.4.*', '8.*']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          coverage: none
+      - run: composer update --no-interaction --prefer-dist --no-progress --with "symfony/framework-bundle:${{ matrix.symfony }}" --with "symfony/twig-bundle:${{ matrix.symfony }}"
+      - run: composer check
+      - run: node --test tests/*.test.mjs
