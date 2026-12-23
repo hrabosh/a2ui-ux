@@ -16,12 +16,24 @@ export function viewClient(base, csrf) {
         }
         return response.json();
     }
-    const path = id => '/' + encodeURIComponent(id);
+    function path(id, audience = 'private', revision) {
+        if (!['private', 'team', 'organization'].includes(audience)) throw new Error('Invalid audience');
+        const params = new URLSearchParams();
+        if (audience !== 'private') params.set('audience', audience);
+        if (revision) params.set('revision', revision);
+        return (id ? '/' + encodeURIComponent(id) : '') + (params.size ? '?' + params : '');
+    }
+    const definition = (name, blocks, root) => ({name, version: 1, blocks, state: viewState(root)});
     return {
         list: () => request(''),
-        load: (id, version) => request(path(id) + (version ? '?revision=' + encodeURIComponent(version) : '')),
-        save: (name, blocks, root, current = null) => request(current ? path(current.id) : '', current ? 'PUT' : 'POST',
-            {name, expectedRevision: current?.revision ?? 0, version: 1, blocks, state: viewState(root)}),
-        remove: ({id, revision}) => request(path(id), 'DELETE', {expectedRevision: revision}),
+        load: (id, version, audience) => request(path(id, audience, version)),
+        save: (name, blocks, root, current = null) => request(current ? path(current.id, current.audience) : '', current ? 'PUT' : 'POST',
+            {...definition(name, blocks, root), expectedRevision: current?.revision ?? 0}),
+        share(name, blocks, root, audience, membersCanEdit = false) {
+            if (!['team', 'organization'].includes(audience)) throw new Error('Choose a shared audience');
+            return request(path(null, audience), 'POST', {...definition(name, blocks, root), expectedRevision: 0, membersCanEdit});
+        },
+        access: ({id, revision, audience}, membersCanEdit) => request(path(id, audience), 'PATCH', {expectedRevision: revision, membersCanEdit}),
+        remove: ({id, revision, audience}) => request(path(id, audience), 'DELETE', {expectedRevision: revision}),
     };
 }

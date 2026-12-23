@@ -41,5 +41,10 @@
             "phpstan analyse src -l max --no-progress --memory-limit=512M",
             "php-cs-fixer check --diff --using-cache=no"
         ]
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "0.1.x-dev"
+        }
     }
 }

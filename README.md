@@ -4,6 +4,8 @@ Optional dashboard catalog for [hrabosh/a2ui-bundle](https://github.com/hrabosh/
 
 ## Install
 
+[Install both bundles with our Symfony Flex recipes](https://github.com/hrabosh/a2ui-bundle/blob/main/docs/workspaces.md). The recipes register the bundles and add initial configuration. The following manual steps are also supported.
+
 Both [core](https://packagist.org/packages/hrabosh/a2ui-bundle) and [UX](https://packagist.org/packages/hrabosh/a2ui-ux) are available on Packagist. Require both development versions explicitly and commit your application's lock file.
 
 ```sh
@@ -139,3 +141,19 @@ For a server-backed library, use the [bundle storage adapters](https://github.co
 Import `viewClient` from `views.js` and supply a same-origin path and CSRF token. The host implements GET collection, GET /{id}?revision=N, POST collection, PUT and DELETE /{id}. Writes carry `expectedRevision` and `X-CSRF-Token`. Handle HTTP 409 by asking the user to reload. Return freshly rendered HTML only from your trusted server.
 
 Set `parameters: true` in the metadata response for sources supporting `date` ranges and `assigned` and `location` filters. Date presets are inclusive and use server-resolved values. The client hides absent amount columns and uses counts for charts when monetary values are unavailable. Authorization is enforced on the server for every query and export.
+
+## Shared dashboards
+
+The same-origin view client supports private, team and organization libraries. Only the server determines the current membership and permissions. Return metadata including `audience`, `owner`, `canEdit` and `membersCanEdit`. The private API remains compatible.
+
+```js
+const client = viewClient('/api/library', csrf);
+const publication = await client.share('Inspections', blocks, dashboardRoot, 'team', false);
+const latest = await client.load(publication.id, null, publication.audience);
+const editable = await client.access(latest, true);
+await client.remove(editable);
+```
+
+`share` creates a separate copy. `access` changes editing rights on the stored head via PATCH. Pass the latest metadata to `save` or `remove` to enforce optimistic locking. Refresh after permission changes. The request sends only an audience selector, the document or change and its expected revision. Recheck access for all actions in the application using [ViewWorkspace](https://github.com/hrabosh/a2ui-bundle/blob/main/docs/workspaces.md). Never use a saved layout to grant access to data.
+
+When a data query returns a Symfony debug token the dashboard emits `a2ui:query-profile` with `detail.token`. Development hosts can link to the request's A2UI panel.

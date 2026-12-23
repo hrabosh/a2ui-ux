@@ -21,6 +21,8 @@ export function endpoint(root, source, statuses) {
             headers: {'Content-Type': 'application/json', 'X-A2UI': '1'},
             body: JSON.stringify(parameters(filters, options)),
         });
+        const token = response.headers?.get('X-Debug-Token');
+        if (token) root.dispatchEvent(new CustomEvent('a2ui:query-profile', {bubbles: true, detail: {token}}));
         if (!response.ok) throw new Error('Query failed');
         const result = await response.json();
         if (!Array.isArray(result.rows) || result.rows.length > options.size || !Number.isSafeInteger(result.total)
