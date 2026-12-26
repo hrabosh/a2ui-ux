@@ -14,7 +14,7 @@ final readonly class Block implements \JsonSerializable
     /** @return list<string> */
     public static function kinds(): array
     {
-        return [...self::KINDS, ...array_keys(DataCatalog::OPTIONS)];
+        return [...self::KINDS, ...array_keys(DataCatalog::OPTIONS + SourceSchema::WIDGETS)];
     }
 
     /**
@@ -39,7 +39,7 @@ final readonly class Block implements \JsonSerializable
         }
 
         $kind = $raw['kind'];
-        if (isset(DataCatalog::OPTIONS[$kind])) {
+        if (isset((DataCatalog::OPTIONS + SourceSchema::WIDGETS)[$kind])) {
             $title = $raw['title'];
             unset($raw['title'], $raw['kind']);
 
@@ -85,7 +85,17 @@ final readonly class Block implements \JsonSerializable
             $variants[] = self::record($properties);
         }
 
-        return self::record(['blocks' => [
+        foreach ($catalog->aiSchemas() as $schema) {
+            foreach ($schema->widgets() as $kind => $fields) {
+                $properties = ['kind' => ['type' => 'string', 'enum' => [$kind]], 'title' => ['type' => 'string']];
+                foreach ($fields as $field => $choices) {
+                    $properties[$field] = ['type' => 'string', 'enum' => $choices];
+                }
+                $variants[] = self::record($properties);
+            }
+        }
+
+        return self::record(['blocks'  => [
             'type' => 'array', 'minItems' => 1, 'maxItems' => $single ? 1 : self::LIMIT,
             'items' => ['anyOf' => $variants],
         ]]);

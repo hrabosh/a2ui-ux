@@ -1,3 +1,4 @@
+import {connectSchema} from './schema.js';
 import {t, locale} from './locale.js';
 import {endpoint, entries as grouped} from './query.js';
 import {aggregate, date, filterRows, indexRows, money, month, sortRows, summary, unique} from './records.js';
@@ -20,6 +21,7 @@ function load(root, dataset) {
                 return response.json();
             })
             .then(data => {
+                if (data.schema && !data.facets && !data.rows) return data;
                 if (data.schema && data.facets && Array.isArray(data.statuses)) return data;
                 if (!Array.isArray(data.rows) || !Array.isArray(data.statuses)
                     || !data.rows.every(row => Number.isSafeInteger(row?.amount) && row.amount >= 0
@@ -329,6 +331,10 @@ async function mountSource(root, source, parts, dashboard) {
                     mountSource(root, source, parts, dashboard);
                 }, 'record-link'));
         }
+        return;
+    }
+    if (parts.every(part => part.kind.startsWith('Schema'))) {
+        if (parts[0].node.isConnected) return connectSchema(root, source, parts, data.schema, dashboard);
         return;
     }
     if (parts[0].node.isConnected) return connect(root, source, parts, data, dashboard);

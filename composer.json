@@ -3,15 +3,9 @@
     "type": "symfony-bundle",
     "description": "Reusable A2UI dashboard catalog, Twig Component and Stimulus controller for Symfony.",
     "license": "MIT",
-    "repositories": [
-        {
-            "type": "git",
-            "url": "https://github.com/hrabosh/a2ui-bundle.git"
-        }
-    ],
     "require": {
         "php": "^8.5",
-        "hrabosh/a2ui-bundle": "dev-main",
+        "hrabosh/a2ui-bundle": "^0.1",
         "symfony/twig-bundle": "^7.4 || ^8.0",
         "symfony/ux-twig-component": "^3.0"
     },

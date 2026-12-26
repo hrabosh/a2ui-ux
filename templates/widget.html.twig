@@ -1,7 +1,7 @@
 {% if options is defined %}
     <section class="card panel {{ kind|lower }}" data-kind="{{ kind }}" data-options="{{ options|json_encode }}">
         <h2>{{ title }}</h2>
-        <div class="content">Načítám data…</div>
+        <div class="content">Loading data…</div>
     </section>
 {% elseif kind == 'Heading' %}
     <header class="hero">

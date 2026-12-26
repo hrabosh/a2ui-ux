@@ -6,10 +6,10 @@ Optional dashboard catalog for [hrabosh/a2ui-bundle](https://github.com/hrabosh/
 
 [Install both bundles with our Symfony Flex recipes](https://github.com/hrabosh/a2ui-bundle/blob/main/docs/workspaces.md). The recipes register the bundles and add initial configuration. The following manual steps are also supported.
 
-Both [core](https://packagist.org/packages/hrabosh/a2ui-bundle) and [UX](https://packagist.org/packages/hrabosh/a2ui-ux) are available on Packagist. Require both development versions explicitly and commit your application's lock file.
+Both [core](https://packagist.org/packages/hrabosh/a2ui-bundle) and [UX](https://packagist.org/packages/hrabosh/a2ui-ux) are available on Packagist. Require the 0.1 releases and commit your application's lock file.
 
 ```sh
-composer require hrabosh/a2ui-bundle:dev-main hrabosh/a2ui-ux:dev-main
+composer require hrabosh/a2ui-bundle:^0.1 hrabosh/a2ui-ux:^0.1
 ```
 
 Enable the following bundles after FrameworkBundle and TwigBundle in `config/bundles.php`. Keep existing Symfony Flex entries only once.
@@ -42,7 +42,28 @@ const {registerDashboard} = await import('/bundles/hrabosha2uiux/controller.js')
 registerDashboard(app, Controller);
 ```
 
-Styles use native CSS nesting and container queries under `.a2ui-ux`. Override `--a2ui-accent` on the parent. UI labels and money formatting currently target Czech and whole CZK.
+Styles use native CSS nesting and container queries under `.a2ui-ux`. Override `--a2ui-accent` on the parent. Set the HTML language for UI controls and formatting. The original Data widgets use CZK. Schema widgets use each field’s currency and precision.
+
+## Generate a dashboard from your own schema
+
+Register a [DoctrineResource](https://github.com/hrabosh/a2ui-bundle/blob/main/docs/doctrine.md#schema-driven-dashboards) or implement `SchemaSourceInterface` for your own query service. Tag the service with `#[AsA2uiDataSource('assets')]`. The compiler discovers the declared service type without executing queries. Keep the two endpoint methods below private to authenticated users.
+
+```php
+// Inject DataCatalog and Dashboard. No model or order-specific field names needed.
+$blocks = $catalog->dashboard('assets', 'en');
+$screen = $dashboard->render($blocks);
+```
+
+| Widget | How the schema configures it |
+| --- | --- |
+| SchemaFilters | Searchable fields enable search. Filterable fields supply text equality, boolean choices or numeric and date bounds. |
+| SchemaMetrics | Count and every authorized aggregate across all matching rows. |
+| SchemaBars | Appears for groupable fields. Choose a group and count or a declared measure such as `avg_power`. Click filterable categories to narrow the results. Bars show magnitude, labels retain the sign. |
+| SchemaGrid | Columns from the authorized schema, sortable headers, server paging and saved cursors. The first sortable field is the default. |
+
+GET `/api/a2ui/data/assets` returns `{"schema":{...}}` without rows. POST to the same URL with `X-A2UI: 1` and JSON uses the Doctrine query contract. Use `DataSourceRegistry::execute` for both, with a second argument only on POST. Apply tenant and field authorization to each request. Schema fields use scalar Doctrine types and simple ASCII property names. Return display-ready labels, currency codes for major units, or literal unit suffixes. Date bounds cover whole calendar days. Use `en` or `cs` for automatic UI labels. Number and date formatting uses the document language.
+
+Use `Block::schema($catalog)` for a strict model response. Each source gets independent closed variants from `aiSchema()`. Pass only model-visible metadata, never a human's rows or filter state. All blocks are checked again on restore. Sort, group and measure choices must still be allowed. The four schema widgets coexist with the original order-shaped widgets below. The static playground illustrates the original widgets.
 
 ## Render a dashboard
 
@@ -132,7 +153,7 @@ composer check
 node --test tests/*.test.mjs
 ```
 
-PHP tests boot real Symfony bundles with a synthetic source and validate all 17 components, schema, escaping, stream framing and invalid inputs. Node 22.18+ tests cover filtering, aggregation, sorting, pagination and CSV. The demo runs end-to-end browser tests against its Docker image.
+PHP tests boot real Symfony bundles with a synthetic source and validate the original 17 components and four schema widgets, schema, escaping, stream framing and invalid inputs. Node 22.18+ tests cover filtering, aggregation, sorting, pagination and CSV. The demo runs end-to-end browser tests against its Docker image.
 
 ## Private view libraries
 

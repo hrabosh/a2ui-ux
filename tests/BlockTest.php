@@ -93,7 +93,7 @@ final class BlockTest extends TestCase
             self::assertSame($variant['required'], array_keys($variant['properties']));
             array_push($kinds, ...$variant['properties']['kind']['enum']);
         }
-        self::assertSame(Block::kinds(), $kinds);
+        self::assertSame([...Block::KINDS, ...array_keys(DataCatalog::OPTIONS)], $kinds);
     }
 
     public static function invalidBlocks(): iterable

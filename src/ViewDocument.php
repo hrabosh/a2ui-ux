@@ -37,25 +37,30 @@ final readonly class ViewDocument
             if (!is_array($values)) {
                 throw new \UnexpectedValueException('Invalid filters.');
             }
-            foreach (['query', 'location', 'category', 'status', 'month', 'assigned', 'period'] as $field) {
-                if (!isset($values[$field])) {
-                    continue;
+            $schema = isset(SourceSchema::WIDGETS[$block->kind]) ? $catalog->resource($source) : null;
+            if (null !== $schema) {
+                $filters[$source] = $schema->filters($values);
+            } else {
+                foreach (['query', 'location', 'category', 'status', 'month', 'assigned', 'period'] as $field) {
+                    if (!isset($values[$field])) {
+                        continue;
+                    }
+                    $value = $values[$field];
+                    if (!is_string($value) || mb_strlen($value) > 120
+                        || ('period' === $field && !in_array($value, ['all', 'today', 'last30', 'next30'], true))
+                        || ('assigned' === $field && !in_array($value, ['all', '@currentUser'], true))) {
+                        throw new \UnexpectedValueException('Invalid filter value.');
+                    }
+                    $filters[$source][$field] = $value;
                 }
-                $value = $values[$field];
-                if (!is_string($value) || mb_strlen($value) > 120
-                    || ('period' === $field && !in_array($value, ['all', 'today', 'last30', 'next30'], true))
-                    || ('assigned' === $field && !in_array($value, ['all', '@currentUser'], true))) {
-                    throw new \UnexpectedValueException('Invalid filter value.');
-                }
-                $filters[$source][$field] = $value;
             }
-            if ('DataGrid' !== $block->kind || !isset($gridState[$slot])) {
+            if (!in_array($block->kind, ['DataGrid', 'SchemaGrid'], true) || !isset($gridState[$slot])) {
                 continue;
             }
             $grid = $gridState[$slot];
             if (!is_array($grid) || !is_bool($grid['asc'] ?? null) || !is_int($grid['page'] ?? null)
                 || $grid['page'] < 1 || $grid['page'] > 1000000 || !in_array($grid['size'] ?? null, [5, 10, 25, 50], true)
-                || !in_array($grid['key'] ?? null, ['id', 'date', 'category', 'subject', 'location', 'status', 'amount'], true)) {
+                || !in_array($grid['key'] ?? null, null !== $schema ? ($schema->enabled('sortable') ?: ['']) : ['id', 'date', 'category', 'subject', 'location', 'status', 'amount'], true)) {
                 throw new \UnexpectedValueException('Invalid grid.');
             }
             $grids[$slot] = array_intersect_key($grid, array_flip(['asc', 'page', 'size', 'key']));

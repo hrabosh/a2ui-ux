@@ -16,6 +16,12 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 
 final class HraboshA2uiUxBundle extends AbstractBundle
 {
+    public function build(ContainerBuilder $container): void
+    {
+        parent::build($container);
+        $container->addCompilerPass(new SchemaSourcesPass());
+    }
+
     #[\Override]
     public function configure(DefinitionConfigurator $definition): void
     {

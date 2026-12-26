@@ -21,3 +21,22 @@ jobs:
       - run: composer update --no-interaction --prefer-dist --no-progress --with "symfony/framework-bundle:${{ matrix.symfony }}" --with "symfony/twig-bundle:${{ matrix.symfony }}"
       - run: composer check
       - run: node --test tests/*.test.mjs
+
+  release:
+    name: Publish v0.1.0
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release v0.1.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v0.1.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.1.0" --jq .object.sha)" = "$GITHUB_SHA"
+            exit
+          fi
+          gh release create v0.1.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v0.1.0" --notes "First experimental dashboard release. Includes schema-driven tables, filters, charts and localized units and currencies for Symfony."

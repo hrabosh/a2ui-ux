@@ -17,7 +17,7 @@ final readonly class Widget implements ComponentInterface
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setRequired('title')->setAllowedTypes('title', 'string');
-        if (isset(DataCatalog::OPTIONS[$this->kind])) {
+        if (isset((DataCatalog::OPTIONS + SourceSchema::WIDGETS)[$this->kind])) {
             foreach ($this->catalog->fields($this->kind) as $field => $choices) {
                 $resolver->setRequired($field)->setAllowedTypes($field, 'string');
                 if ($choices) {
@@ -37,7 +37,7 @@ final readonly class Widget implements ComponentInterface
 
     public function getContext(array $options): array
     {
-        if (isset(DataCatalog::OPTIONS[$this->kind])) {
+        if (isset((DataCatalog::OPTIONS + SourceSchema::WIDGETS)[$this->kind])) {
             $block = $this->catalog->block(['kind' => $this->kind] + $options);
 
             return ['kind' => $block->kind, 'title' => $block->title, 'options' => $block->options];

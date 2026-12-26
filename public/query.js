@@ -19,7 +19,7 @@ export function endpoint(root, source, statuses) {
         const response = await fetch(path, {
             method: 'POST', mode: 'same-origin', signal,
             headers: {'Content-Type': 'application/json', 'X-A2UI': '1'},
-            body: JSON.stringify(parameters(filters, options)),
+            body: JSON.stringify(filters === null ? options : parameters(filters, options)),
         });
         const token = response.headers?.get('X-Debug-Token');
         if (token) root.dispatchEvent(new CustomEvent('a2ui:query-profile', {bubbles: true, detail: {token}}));
@@ -27,7 +27,7 @@ export function endpoint(root, source, statuses) {
         const result = await response.json();
         if (!Array.isArray(result.rows) || result.rows.length > options.size || !Number.isSafeInteger(result.total)
             || result.total < 0 || !Number.isInteger(result.page) || result.page < 1) throw new Error('Invalid page');
-        for (const row of result.rows) row.tone = statuses.indexOf(row.status);
+        if (statuses) for (const row of result.rows) row.tone = statuses.indexOf(row.status);
         return result;
     };
 }
