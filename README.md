@@ -2,11 +2,11 @@
 
 Turn a Symfony data source into a dashboard with linked filters, charts and paginated tables. Start with a PHP definition or let a model choose among the widgets your application exposes.
 
-[**Try the playground**](https://a2ui-symfony-playground.divinelapwing7.chatgpt.site/#playground) · [Run the store example](docs/quickstart.md) · [Watch 19 seconds](https://a2ui-symfony-playground.divinelapwing7.chatgpt.site/#video) · [Core bundle](https://github.com/hrabosh/a2ui-bundle)
+[**Try the playground**](https://hrabosh.github.io/a2ui-website/#playground) · [Component catalog](https://hrabosh.github.io/a2ui-website/components.html) · [Quickstart](https://hrabosh.github.io/a2ui-website/quickstart.html) · [Documentation](https://hrabosh.github.io/a2ui-website/core.html) · [Watch 19 seconds](https://hrabosh.github.io/a2ui-website/#video) · [Core bundle](https://github.com/hrabosh/a2ui-bundle)
 
 [![CI](https://github.com/hrabosh/a2ui-ux/actions/workflows/ci.yml/badge.svg)](https://github.com/hrabosh/a2ui-ux/actions/workflows/ci.yml) [![Packagist](https://img.shields.io/packagist/v/hrabosh/a2ui-ux)](https://packagist.org/packages/hrabosh/a2ui-ux)
 
-[![Store orders with linked charts, filters and a paginated table](docs/media/store.png)](https://a2ui-symfony-playground.divinelapwing7.chatgpt.site/#playground)
+[![Store orders with linked charts, filters and a paginated table](docs/media/store.png)](https://hrabosh.github.io/a2ui-website/#playground)
 
 **PHP 8.5+ · Symfony 7.4 or 8.x · Twig Component 3.x · MIT**
 
