@@ -1,6 +1,6 @@
 # Your first A2UI dashboard
 
-Try [Symfony Studio](https://a2ui-demo.hrabovskyjan.cz/) or [watch the earlier browser walkthrough](https://a2ui.hrabovskyjan.cz/#video). Studio uses fictional data. Keep personal information out of prompts and layouts.
+Try [Symfony Studio](https://a2ui-demo.hrabovskyjan.cz/) or [watch Studio generate a dashboard](https://a2ui.hrabovskyjan.cz/#video). Studio uses fictional data. Keep personal information out of prompts and layouts.
 
 ## Run the store example
 
