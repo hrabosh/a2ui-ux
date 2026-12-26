@@ -2,7 +2,7 @@
 
 Turn a Symfony data source into a dashboard with linked filters, charts and paginated tables. Start with a PHP definition or let a model choose among the widgets your application exposes.
 
-[**Try the playground**](https://hrabosh.github.io/a2ui-website/#playground) · [Component catalog](https://hrabosh.github.io/a2ui-website/components.html) · [Quickstart](https://hrabosh.github.io/a2ui-website/quickstart.html) · [Documentation](https://hrabosh.github.io/a2ui-website/core.html) · [Watch 19 seconds](https://hrabosh.github.io/a2ui-website/#video) · [Core bundle](https://github.com/hrabosh/a2ui-bundle)
+[**Try the playground**](https://hrabosh.github.io/a2ui-website/#playground) · [Component catalog](https://hrabosh.github.io/a2ui-website/components.html) · [Quickstart](https://hrabosh.github.io/a2ui-website/quickstart.html) · [Documentation](https://hrabosh.github.io/a2ui-website/core.html) · [Watch the demo](https://hrabosh.github.io/a2ui-website/#video) · [Core bundle](https://github.com/hrabosh/a2ui-bundle)
 
 [![CI](https://github.com/hrabosh/a2ui-ux/actions/workflows/ci.yml/badge.svg)](https://github.com/hrabosh/a2ui-ux/actions/workflows/ci.yml) [![Packagist](https://img.shields.io/packagist/v/hrabosh/a2ui-ux)](https://packagist.org/packages/hrabosh/a2ui-ux)
 
