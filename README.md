@@ -2,11 +2,11 @@
 
 Turn a Symfony data source into a dashboard with linked filters, charts and paginated tables. Start with a PHP definition or let a model choose among the widgets your application exposes.
 
-[**Try the playground**](https://hrabosh.github.io/a2ui-website/#playground) · [Component catalog](https://hrabosh.github.io/a2ui-website/components.html) · [Quickstart](https://hrabosh.github.io/a2ui-website/quickstart.html) · [Documentation](https://hrabosh.github.io/a2ui-website/core.html) · [Watch the demo](https://hrabosh.github.io/a2ui-website/#video) · [Core bundle](https://github.com/hrabosh/a2ui-bundle)
+[**Launch Symfony Studio**](https://a2ui-demo.hrabovskyjan.cz/) · [Component catalog](https://a2ui.hrabovskyjan.cz/components.html) · [Quickstart](https://a2ui.hrabovskyjan.cz/quickstart.html) · [Documentation](https://a2ui.hrabovskyjan.cz/core.html) · [Watch the demo](https://a2ui.hrabovskyjan.cz/#video) · [Core bundle](https://github.com/hrabosh/a2ui-bundle)
 
 [![CI](https://github.com/hrabosh/a2ui-ux/actions/workflows/ci.yml/badge.svg)](https://github.com/hrabosh/a2ui-ux/actions/workflows/ci.yml) [![Packagist](https://img.shields.io/packagist/v/hrabosh/a2ui-ux)](https://packagist.org/packages/hrabosh/a2ui-ux)
 
-[![Store orders with linked charts, filters and a paginated table](docs/media/store.png)](https://hrabosh.github.io/a2ui-website/#playground)
+[![Store orders with linked charts, filters and a paginated table](docs/media/store.png)](https://a2ui-demo.hrabovskyjan.cz/)
 
 **PHP 8.5+ · Symfony 7.4 or 8.x · Twig Component 3.x · MIT**
 

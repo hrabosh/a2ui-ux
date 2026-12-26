@@ -1,6 +1,6 @@
 # Your first A2UI dashboard
 
-Try the [public playground](https://hrabosh.github.io/a2ui-website/#playground) or [watch a live generation](https://hrabosh.github.io/a2ui-website/#video). The playground uses fictional data. Only submit fictional prompts to the external AI service.
+Try [Symfony Studio](https://a2ui-demo.hrabovskyjan.cz/) or [watch the earlier browser walkthrough](https://a2ui.hrabovskyjan.cz/#video). Studio uses fictional data. Keep personal information out of prompts and layouts.
 
 ## Run the store example
 
