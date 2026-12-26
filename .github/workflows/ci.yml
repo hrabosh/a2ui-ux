@@ -20,6 +20,7 @@ jobs:
           coverage: none
       - run: composer update --no-interaction --prefer-dist --no-progress --with "symfony/framework-bundle:${{ matrix.symfony }}" --with "symfony/twig-bundle:${{ matrix.symfony }}"
       - run: composer check
+      - run: sh tests/store.sh
       - run: node --test tests/*.test.mjs
 
   release:

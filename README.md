@@ -1,6 +1,16 @@
 # A2UI UX for Symfony
 
-Optional dashboard catalog for [hrabosh/a2ui-bundle](https://github.com/hrabosh/a2ui-bundle). PHP 8.5+, Symfony 7.4 or 8.x, Symfony UX Twig Component 3.x and Stimulus 3. No model or database required. [Open the public playground](https://a2ui-symfony-playground.divinelapwing7.chatgpt.site) to try filters, paging and targeted chart changes with synthetic data. It runs locally in the browser without making model requests. To run it from a checkout, serve the repository root with `php -S 127.0.0.1:8081` and open [the playground](http://127.0.0.1:8081/playground/index.html).
+Turn a Symfony data source into a dashboard with linked filters, charts and paginated tables. Start with a PHP definition or let a model choose among the widgets your application exposes.
+
+[**Try the playground**](https://a2ui-symfony-playground.divinelapwing7.chatgpt.site/#playground) · [Run the store example](docs/quickstart.md) · [Watch 19 seconds](https://a2ui-symfony-playground.divinelapwing7.chatgpt.site/#video) · [Core bundle](https://github.com/hrabosh/a2ui-bundle)
+
+[![CI](https://github.com/hrabosh/a2ui-ux/actions/workflows/ci.yml/badge.svg)](https://github.com/hrabosh/a2ui-ux/actions/workflows/ci.yml) [![Packagist](https://img.shields.io/packagist/v/hrabosh/a2ui-ux)](https://packagist.org/packages/hrabosh/a2ui-ux)
+
+[![Store orders with linked charts, filters and a paginated table](docs/media/store.png)](https://a2ui-symfony-playground.divinelapwing7.chatgpt.site/#playground)
+
+**PHP 8.5+ · Symfony 7.4 or 8.x · Twig Component 3.x · MIT**
+
+[Run the Symfony store](docs/quickstart.md#run-the-store-example) with 72 sample orders. Click a city and watch every panel update. The included browser-only example also runs from the repository root with `php -S 127.0.0.1:8081` at [/playground/index.html](http://127.0.0.1:8081/playground/index.html). Neither example requires an API key.
 
 ## Install
 

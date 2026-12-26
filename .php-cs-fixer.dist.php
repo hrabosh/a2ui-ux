@@ -12,4 +12,4 @@ return (new Config())
         'no_unused_imports' => true,
         'ordered_imports' => ['sort_algorithm' => 'alpha'],
     ])
-    ->setFinder((new Finder())->in([__DIR__ . '/src', __DIR__ . '/tests', __DIR__ . '/public']));
+    ->setFinder((new Finder())->in([__DIR__ . '/src', __DIR__ . '/tests', __DIR__ . '/public', __DIR__ . '/examples']));

@@ -7,3 +7,5 @@
 /phpunit.xml.dist export-ignore
 /tests export-ignore
 /playground export-ignore
+/docs/media export-ignore
+/examples export-ignore

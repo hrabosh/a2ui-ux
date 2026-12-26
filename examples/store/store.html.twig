@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Store orders · A2UI UX</title>
+    <link rel="stylesheet" href="/dashboard.css">
+    <style>body{background:#f8f8fc;max-width:1080px;margin:32px auto;padding:0 12px}</style>
+</head>
+<body>
+    {{ html|raw }}
+    <script type="module">
+        import {mountData} from '/explorer.js';
+        await mountData(document.querySelector('.a2ui-ux'));
+    </script>
+</body>
+</html>
